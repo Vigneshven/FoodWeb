@@ -2,9 +2,15 @@ package com.example.demo.dao;
 
 import com.example.demo.model.User;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.sql.DatabaseMetaData;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.logging.Logger;
 
@@ -42,6 +48,7 @@ public class UserDAO {
                         return null;
                 }
 
+                ensureBlockedColumn();
                 String sql = "SELECT * FROM USERS WHERE LOWER(EMAIL) = LOWER(?)";
 
                 try {
@@ -70,6 +77,11 @@ public class UserDAO {
 
                                                 user.setRole(
                                                                 rs.getString("ROLE"));
+                                                try {
+                                                        user.setBlocked(rs.getBoolean("BLOCKED"));
+                                                } catch (SQLException e) {
+                                                        user.setBlocked(false);
+                                                }
 
                                                 return user;
                                         });
@@ -86,25 +98,87 @@ public class UserDAO {
                 return email.trim().toLowerCase(Locale.ROOT);
         }
 
-        public User getUserById(int userId) {
+        public List<User> getAllUsers() {
+                String sql = "SELECT * FROM USERS ORDER BY USER_ID";
 
+                return jdbcTemplate.query(sql, (rs, rowNum) -> {
+                        User user = new User();
+                        user.setUserId(rs.getInt("USER_ID"));
+                        user.setFullName(rs.getString("FULL_NAME"));
+                        user.setEmail(rs.getString("EMAIL"));
+                        user.setPhone(rs.getString("PHONE"));
+                        user.setRole(rs.getString("ROLE"));
+                        try {
+                                user.setBlocked(rs.getBoolean("BLOCKED"));
+                        } catch (SQLException e) {
+                                user.setBlocked(false);
+                        }
+                        return user;
+                });
+        }
+
+        public User getUserById(int userId) {
                 String sql = "SELECT * FROM USERS WHERE USER_ID = ?";
 
-                return jdbcTemplate.queryForObject(
-                                sql,
-                                new Object[] { userId },
-                                (rs, rowNum) -> {
+                try {
+                        return jdbcTemplate.queryForObject(
+                                        sql,
+                                        new Object[] { userId },
+                                        (rs, rowNum) -> {
 
-                                        User user = new User();
+                                                User user = new User();
 
-                                        user.setUserId(rs.getInt("USER_ID"));
-                                        user.setFullName(rs.getString("FULL_NAME"));
-                                        user.setEmail(rs.getString("EMAIL"));
-                                        user.setPhone(rs.getString("PHONE"));
-                                        user.setRole(rs.getString("ROLE"));
+                                                user.setUserId(rs.getInt("USER_ID"));
+                                                user.setFullName(rs.getString("FULL_NAME"));
+                                                user.setEmail(rs.getString("EMAIL"));
+                                                user.setPhone(rs.getString("PHONE"));
+                                                user.setRole(rs.getString("ROLE"));
+                                                try {
+                                                        user.setBlocked(rs.getBoolean("BLOCKED"));
+                                                } catch (SQLException e) {
+                                                        user.setBlocked(false);
+                                                }
 
-                                        return user;
-                                });
+                                                return user;
+                                        });
+                } catch (EmptyResultDataAccessException e) {
+                        return null;
+                }
+        }
+
+        public int setUserBlocked(int userId, boolean blocked) {
+                ensureBlockedColumn();
+                String sql = "UPDATE USERS SET BLOCKED = ? WHERE USER_ID = ?";
+                return jdbcTemplate.update(sql, blocked, userId);
+        }
+
+        private boolean hasColumn(String columnName) {
+                try {
+                        if (jdbcTemplate.getDataSource() == null) {
+                                return false;
+                        }
+                        try (java.sql.Connection connection = jdbcTemplate.getDataSource().getConnection()) {
+                                DatabaseMetaData metaData = connection.getMetaData();
+                                try (ResultSet rs = metaData.getColumns(null, null, "USERS", columnName)) {
+                                        return rs.next();
+                                }
+                        }
+                } catch (Exception e) {
+                        logger.warning("[UserDAO] Could not inspect USERS columns: " + e.getMessage());
+                        return false;
+                }
+        }
+
+        private void ensureBlockedColumn() {
+                if (hasColumn("BLOCKED")) {
+                        return;
+                }
+                try {
+                        jdbcTemplate.execute("ALTER TABLE USERS ADD COLUMN BLOCKED BOOLEAN DEFAULT FALSE");
+                        logger.info("[UserDAO] Added BLOCKED column to USERS");
+                } catch (Exception e) {
+                        logger.warning("[UserDAO] Could not add BLOCKED column to USERS: " + e.getMessage());
+                }
         }
 
         /**

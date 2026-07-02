@@ -10,111 +10,141 @@ import java.util.List;
 @Repository
 public class RestaurantDAO {
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
+        @Autowired
+        private JdbcTemplate jdbcTemplate;
 
-    public List<Restaurant> getAllRestaurants() {
+        public List<Restaurant> getAllRestaurants() {
 
-        String sql = "SELECT * FROM RESTAURANTS";
+                String sql = "SELECT * FROM RESTAURANTS";
 
-        return jdbcTemplate.query(sql, (rs, rowNum) -> {
+                return jdbcTemplate.query(sql, (rs, rowNum) -> {
 
-            Restaurant restaurant = new Restaurant();
+                        Restaurant restaurant = new Restaurant();
 
-            restaurant.setRestaurantId(
-                    rs.getInt("RESTAURANT_ID"));
+                        restaurant.setRestaurantId(
+                                        rs.getInt("RESTAURANT_ID"));
 
-            restaurant.setRestaurantName(
-                    rs.getString("RESTAURANT_NAME"));
+                        restaurant.setRestaurantName(
+                                        rs.getString("RESTAURANT_NAME"));
 
-            restaurant.setCuisine(
-                    rs.getString("CUISINE"));
+                        restaurant.setCuisine(
+                                        rs.getString("CUISINE"));
 
-            restaurant.setAddress(
-                    rs.getString("ADDRESS"));
+                        restaurant.setAddress(
+                                        rs.getString("ADDRESS"));
 
-            restaurant.setPhone(
-                    rs.getString("PHONE"));
+                        restaurant.setPhone(
+                                        rs.getString("PHONE"));
 
-            restaurant.setImageUrl(
-                    rs.getString("IMAGE_URL"));
+                        restaurant.setImageUrl(
+                                        rs.getString("IMAGE_URL"));
 
-            restaurant.setRating(
-                    rs.getDouble("RATING"));
+                        restaurant.setRating(
+                                        rs.getDouble("RATING"));
 
-            return restaurant;
-        });
-    }
+                        return restaurant;
+                });
+        }
 
-    public Restaurant getRestaurantById(int restaurantId) {
+        public Restaurant getRestaurantById(int restaurantId) {
 
-    String sql =
-            "SELECT * FROM RESTAURANTS WHERE RESTAURANT_ID = ?";
+                String sql = "SELECT * FROM RESTAURANTS WHERE RESTAURANT_ID = ?";
 
-    return jdbcTemplate.queryForObject(
-            sql,
-            new Object[]{restaurantId},
-            (rs, rowNum) -> {
+                return jdbcTemplate.queryForObject(
+                                sql,
+                                new Object[] { restaurantId },
+                                (rs, rowNum) -> {
 
-                Restaurant r = new Restaurant();
+                                        Restaurant r = new Restaurant();
 
-                r.setRestaurantId(
-                        rs.getInt("RESTAURANT_ID"));
+                                        r.setRestaurantId(
+                                                        rs.getInt("RESTAURANT_ID"));
 
-                r.setRestaurantName(
-                        rs.getString("RESTAURANT_NAME"));
+                                        r.setRestaurantName(
+                                                        rs.getString("RESTAURANT_NAME"));
 
-                r.setCuisine(
-                        rs.getString("CUISINE"));
+                                        r.setCuisine(
+                                                        rs.getString("CUISINE"));
 
-                r.setAddress(
-                        rs.getString("ADDRESS"));
+                                        r.setAddress(
+                                                        rs.getString("ADDRESS"));
 
-                r.setPhone(
-                        rs.getString("PHONE"));
+                                        r.setPhone(
+                                                        rs.getString("PHONE"));
 
-                r.setRating(
-                        rs.getDouble("RATING"));
+                                        r.setImageUrl(rs.getString("IMAGE_URL"));
 
-                return r;
-            });
-   }
+                                        r.setRating(
+                                                        rs.getDouble("RATING"));
 
-   public List<Restaurant> searchRestaurants(
-        String keyword) {
+                                        return r;
+                                });
+        }
 
-    String sql =
-        "SELECT * FROM RESTAURANTS " +
-        "WHERE LOWER(RESTAURANT_NAME) LIKE LOWER(?) " +
-        "OR LOWER(CUISINE) LIKE LOWER(?)";
+        public List<Restaurant> searchRestaurants(
+                        String keyword) {
 
-    String searchValue =
-            "%" + keyword + "%";
+                String sql = "SELECT * FROM RESTAURANTS " +
+                                "WHERE LOWER(RESTAURANT_NAME) LIKE LOWER(?) " +
+                                "OR LOWER(CUISINE) LIKE LOWER(?)";
 
-    return jdbcTemplate.query(
-            sql,
-            ps -> {
-                ps.setString(1, searchValue);
-                ps.setString(2, searchValue);
-            },
-            (rs, rowNum) -> {
+                String searchValue = "%" + keyword + "%";
 
-                Restaurant restaurant =
-                        new Restaurant();
+                return jdbcTemplate.query(
+                                sql,
+                                ps -> {
+                                        ps.setString(1, searchValue);
+                                        ps.setString(2, searchValue);
+                                },
+                                (rs, rowNum) -> {
 
-                restaurant.setRestaurantId(
-                        rs.getInt("RESTAURANT_ID"));
+                                        Restaurant restaurant = new Restaurant();
 
-                restaurant.setRestaurantName(
-                        rs.getString("RESTAURANT_NAME"));
+                                        restaurant.setRestaurantId(
+                                                        rs.getInt("RESTAURANT_ID"));
 
-                restaurant.setCuisine(
-                        rs.getString("CUISINE"));
+                                        restaurant.setRestaurantName(
+                                                        rs.getString("RESTAURANT_NAME"));
 
-                restaurant.setRating(
-                        rs.getDouble("RATING"));
+                                        restaurant.setCuisine(
+                                                        rs.getString("CUISINE"));
 
+                                        restaurant.setRating(
+                                                        rs.getDouble("RATING"));
+
+                                        return restaurant;
+                                });
+        }
+
+        public Restaurant createRestaurant(Restaurant restaurant) {
+                String sql = "INSERT INTO RESTAURANTS (RESTAURANT_NAME, CUISINE, ADDRESS, PHONE, IMAGE_URL, RATING) VALUES (?, ?, ?, ?, ?, ?)";
+                jdbcTemplate.update(sql,
+                                restaurant.getRestaurantName(),
+                                restaurant.getCuisine(),
+                                restaurant.getAddress(),
+                                restaurant.getPhone(),
+                                restaurant.getImageUrl(),
+                                restaurant.getRating());
+                Integer id = jdbcTemplate.queryForObject("SELECT LAST_INSERT_ID()", Integer.class);
+                restaurant.setRestaurantId(id != null ? id : 0);
                 return restaurant;
-            });
+        }
+
+        public boolean updateRestaurant(int restaurantId, Restaurant restaurant) {
+                String sql = "UPDATE RESTAURANTS SET RESTAURANT_NAME=?, CUISINE=?, ADDRESS=?, PHONE=?, IMAGE_URL=?, RATING=? WHERE RESTAURANT_ID=?";
+                int rows = jdbcTemplate.update(sql,
+                                restaurant.getRestaurantName(),
+                                restaurant.getCuisine(),
+                                restaurant.getAddress(),
+                                restaurant.getPhone(),
+                                restaurant.getImageUrl(),
+                                restaurant.getRating(),
+                                restaurantId);
+                return rows > 0;
+        }
+
+        public boolean deleteRestaurant(int restaurantId) {
+                String sql = "DELETE FROM RESTAURANTS WHERE RESTAURANT_ID=?";
+                return jdbcTemplate.update(sql, restaurantId) > 0;
         }
 }

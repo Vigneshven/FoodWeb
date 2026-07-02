@@ -8,6 +8,8 @@ import com.example.demo.model.LoginRequest;
 import com.example.demo.model.LoginResponse;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import com.example.demo.security.JwtUtil;
+
+import java.util.List;
 import java.util.logging.Logger;
 
 @Service
@@ -46,6 +48,11 @@ public class UserService {
                         return null;
                 }
 
+                if (user.isBlocked()) {
+                        logger.warning("[UserService] Login blocked for account: " + request.getEmail());
+                        return null;
+                }
+
                 boolean matched = passwordEncoder.matches(
                                 request.getPassword(),
                                 user.getPassword());
@@ -79,9 +86,43 @@ public class UserService {
                 return null;
         }
 
+        public List<User> getAllUsers() {
+                logger.info("[UserService] Fetching all users for admin view");
+                return userDAO.getAllUsers();
+        }
+
+        public void ensureDefaultAdmin() {
+                User existingAdmin = userDAO.findByEmail("admin@example.com");
+                if (existingAdmin != null) {
+                        return;
+                }
+
+                User admin = new User();
+                admin.setFullName("Administrator");
+                admin.setEmail("admin@example.com");
+                admin.setPassword(passwordEncoder.encode("password"));
+                admin.setPhone("0000000000");
+                admin.setRole("ADMIN");
+
+                userDAO.registerUser(admin);
+                logger.info("[UserService] Created default admin account");
+        }
+
         public User getUserById(int userId) {
                 logger.info("[UserService] Fetching user by ID: " + userId);
                 return userDAO.getUserById(userId);
+        }
+
+        public boolean toggleUserBlock(int userId) {
+                User user = userDAO.getUserById(userId);
+                if (user == null) {
+                        logger.warning("[UserService] Cannot toggle block for missing user: " + userId);
+                        return false;
+                }
+
+                boolean nextBlockedState = !user.isBlocked();
+                int rows = userDAO.setUserBlocked(userId, nextBlockedState);
+                return rows > 0;
         }
 
         /**

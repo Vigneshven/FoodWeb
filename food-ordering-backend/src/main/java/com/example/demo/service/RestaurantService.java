@@ -22,9 +22,21 @@ public class RestaurantService {
     }
 
     public List<Restaurant> searchRestaurants(
-        String keyword) {
+            String keyword) {
 
-    return restaurantDAO
-            .searchRestaurants(keyword);
+        return restaurantDAO
+                .searchRestaurants(keyword);
+    }
+
+    public Restaurant createRestaurant(Restaurant restaurant) {
+        return restaurantDAO.createRestaurant(restaurant);
+    }
+
+    public boolean updateRestaurant(int restaurantId, Restaurant restaurant) {
+        return restaurantDAO.updateRestaurant(restaurantId, restaurant);
+    }
+
+    public boolean deleteRestaurant(int restaurantId) {
+        return restaurantDAO.deleteRestaurant(restaurantId);
     }
 }

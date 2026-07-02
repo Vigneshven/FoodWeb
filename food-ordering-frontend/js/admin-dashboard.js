@@ -46,7 +46,7 @@ async function initAdmin() {
   }
 
   // Load dashboard widgets
-  await Promise.all([loadStats(), loadRestaurants(), loadFoods()]);
+  await Promise.all([loadStats(), loadRestaurants(), loadFoods(), loadUsers()]);
 }
 
 async function fetchJson(url, opts = {}) {
@@ -66,9 +66,56 @@ function getAuthHeaders() {
   return token ? { Authorization: "Bearer " + token } : {};
 }
 
+function toggleAdminSidebar() {
+  const sidebar = document.getElementById("adminSidebar");
+  if (!sidebar) return;
+
+  const shouldOpen = !sidebar.classList.contains("open");
+  sidebar.classList.toggle("open", shouldOpen);
+  document.body.classList.toggle("sidebar-open", shouldOpen);
+}
+
+function getAdminThemePreference() {
+  return localStorage.getItem("admin-theme") || "light";
+}
+
+function applyAdminTheme(theme = getAdminThemePreference()) {
+  const isDark = theme === "dark";
+  document.body.classList.toggle("admin-dark-theme", isDark);
+  const toggle = document.getElementById("adminThemeToggle");
+  if (toggle) {
+    toggle.innerHTML = isDark ? "☀️" : "🌙";
+    toggle.setAttribute("aria-pressed", String(isDark));
+    toggle.setAttribute(
+      "title",
+      isDark ? "Switch to light mode" : "Switch to dark mode",
+    );
+  }
+}
+
+function toggleAdminTheme() {
+  const nextTheme = document.body.classList.contains("admin-dark-theme")
+    ? "light"
+    : "dark";
+  localStorage.setItem("admin-theme", nextTheme);
+  applyAdminTheme(nextTheme);
+}
+
+window.toggleAdminTheme = toggleAdminTheme;
+
+// Close sidebar when clicking outside on small screens
+window.addEventListener("resize", () => {
+  const sidebar = document.getElementById("adminSidebar");
+  if (!sidebar) return;
+  if (window.innerWidth >= 1024) {
+    sidebar.classList.remove("open");
+    document.body.classList.remove("sidebar-open");
+  }
+});
+
 // Inline placeholder to avoid 404s when a placeholder image file is missing
 const PLACEHOLDER_SVG =
-  'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80"><rect width="100%" height="100%" fill="%23f3f4f6"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%23909ca6" font-family="Arial,Helvetica,sans-serif" font-size="12">No image</text></svg>';
+  "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22120%22%20height%3D%2280%22%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20fill%3D%22%23f3f4f6%22/%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20fill%3D%22%23909ca6%22%20font-family%3D%22Arial,Helvetica,sans-serif%22%20font-size%3D%2212%22%3ENo%20image%3C/text%3E%3C/svg%3E";
 
 async function loadStats() {
   try {
@@ -84,11 +131,34 @@ async function loadStats() {
     document.getElementById("totalRevenue").innerText =
       `₹${stats.totalRevenue || 0}`;
     renderTopSelling(stats.topSellingFoods || []);
+    renderRevenueTrend(stats.revenueTrend || []);
   } catch (e) {
     console.error("loadStats", e);
   } finally {
     if (typeof hideLoading === "function") hideLoading();
   }
+}
+
+function renderRevenueTrend(list) {
+  const el = document.getElementById("revenueTrend");
+  if (!el) return;
+  if (!Array.isArray(list) || !list.length) {
+    el.innerHTML =
+      '<p style="color:var(--text-muted)">No revenue trend data</p>';
+    return;
+  }
+  const bars = list
+    .map((item) => {
+      const height = Math.max(
+        8,
+        Math.round(
+          (item.revenue / Math.max(...list.map((x) => x.revenue), 1)) * 100,
+        ),
+      );
+      return `<div class="revenue-bar-wrap"><div class="revenue-bar" style="height:${height}%"></div><div class="revenue-label">${escapeHtml(item.label || "")}</div><div class="revenue-value">₹${item.revenue || 0}</div></div>`;
+    })
+    .join("");
+  el.innerHTML = `<div class="revenue-chart">${bars}</div>`;
 }
 
 function renderTopSelling(list) {
@@ -214,6 +284,9 @@ function openRestaurantModal(data) {
   const modal = document.getElementById("restaurantModal");
   if (!modal) return;
   document.getElementById("restaurantForm").reset();
+  document.getElementById("restaurantModalTitle").innerText = data
+    ? "Edit Restaurant"
+    : "Add Restaurant";
   document.getElementById("restaurantIdInput").value = data
     ? data.restaurantId
     : "";
@@ -361,16 +434,43 @@ document.getElementById &&
 /* Foods */
 async function loadFoods() {
   try {
-    const res = await fetch(`${API_BASE_URL}/api/foods/trending`);
-    if (!res.ok) throw new Error("no foods");
-    const list = await res.json();
-    adminState.foods = Array.isArray(list) ? list : [];
+    const res = await fetch(`${API_BASE_URL}/api/foods`, {
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) {
+      const fallbackRes = await fetch(`${API_BASE_URL}/api/foods/trending`, {
+        headers: getAuthHeaders(),
+      });
+      if (!fallbackRes.ok) throw new Error("no foods");
+      const list = await fallbackRes.json();
+      adminState.foods = Array.isArray(list)
+        ? list.map((food) => ({
+            ...food,
+            imageUrl: normalizeImageUrl(food.imageUrl),
+          }))
+        : [];
+    } else {
+      const list = await res.json();
+      adminState.foods = Array.isArray(list)
+        ? list.map((food) => ({
+            ...food,
+            imageUrl: normalizeImageUrl(food.imageUrl),
+          }))
+        : [];
+    }
     renderFoods();
   } catch (e) {
     console.warn("loadFoods", e);
     adminState.foods = [];
     renderFoods();
   }
+}
+
+function normalizeImageUrl(url) {
+  if (!url) return "";
+  if (/^https?:\/\//i.test(url)) return url;
+  if (url.startsWith("/")) return `${API_BASE_URL}${url}`;
+  return url;
 }
 
 function renderFoods() {
@@ -399,8 +499,8 @@ function renderFoods() {
   let html =
     "<table><thead><tr><th>ID</th><th></th><th>Name</th><th>Category</th><th>Price</th><th>Actions</th></tr></thead><tbody>";
   pageItems.forEach((f) => {
-    const src = f.imageUrl ? f.imageUrl : PLACEHOLDER_SVG;
-    html += `<tr data-id="${f.foodId}"><td>${f.foodId || ""}</td><td><img class="row-thumb" src="${src}"/></td><td>${escapeHtml(f.foodName)}</td><td>${escapeHtml(f.category || "")}</td><td>₹${f.price || ""}</td><td><button class="action-btn" onclick="adminEditFood(${f.foodId})">Edit</button> <button class="action-btn danger" onclick="adminDeleteFood(${f.foodId})">Delete</button></td></tr>`;
+    const src = f.imageUrl ? normalizeImageUrl(f.imageUrl) : PLACEHOLDER_SVG;
+    html += `<tr data-id="${f.foodId}"><td>${f.foodId || ""}</td><td><img class="row-thumb" src="${src}" alt="Food image" onerror="this.onerror=null;this.src='${PLACEHOLDER_SVG}'"/></td><td>${escapeHtml(f.foodName)}</td><td>${escapeHtml(f.category || "")}</td><td>₹${f.price || ""}</td><td><button class="action-btn" onclick="adminEditFood(${f.foodId})">Edit</button> <button class="action-btn danger" onclick="adminDeleteFood(${f.foodId})">Delete</button></td></tr>`;
   });
   html += "</tbody></table>";
   container.innerHTML = html;
@@ -420,6 +520,10 @@ function renderFoods() {
 window.adminChangeFoodPage = function (p) {
   adminState.page.foods = p;
   renderFoods();
+};
+
+window.openAddFoodModal = function () {
+  openFoodModal();
 };
 
 window.adminEditFood = function (id) {
@@ -457,6 +561,9 @@ function openFoodModal(data) {
   const modal = document.getElementById("foodModal");
   if (!modal) return;
   document.getElementById("foodForm").reset();
+  document.getElementById("foodModalTitle").innerText = data
+    ? "Edit Food"
+    : "Add Food";
   document.getElementById("foodIdInput").value = data ? data.foodId : "";
   document.getElementById("foodNameInput").value = data ? data.foodName : "";
   document.getElementById("foodCategoryInput").value = data
@@ -476,7 +583,7 @@ function openFoodModal(data) {
     : "";
   document.getElementById("foodImagePreview").innerHTML =
     data && data.imageUrl
-      ? `<img src="${data.imageUrl}" style="max-width:160px;border-radius:8px;object-fit:cover"/>`
+      ? `<img src="${normalizeImageUrl(data.imageUrl)}" onerror="this.onerror=null;this.src='${PLACEHOLDER_SVG}'" style="max-width:160px;border-radius:8px;object-fit:cover"/>`
       : "";
   modal.classList.remove("hidden");
 }
@@ -601,13 +708,95 @@ document.getElementById &&
       closeFoodModal();
     });
 
-/* Users: stub section until backend supports admin user APIs */
+/* Users */
+async function loadUsers() {
+  try {
+    const list = await fetchJson(`${API_BASE_URL}/api/admin/users`, {
+      headers: getAuthHeaders(),
+    });
+    adminState.users = Array.isArray(list) ? list : [];
+    renderUsers();
+  } catch (e) {
+    console.warn("loadUsers failed", e);
+    adminState.users = [];
+    renderUsers();
+  }
+}
+
 function renderUsers() {
   const container = document.getElementById("adminUsersContainer");
   if (!container) return;
-  container.innerHTML =
-    '<p style="color:var(--text-muted)">User management is not available with the current backend configuration.</p>';
+
+  const q = (adminState.search.users || "").trim().toLowerCase();
+  let items = adminState.users.slice();
+  if (q) {
+    items = items.filter(
+      (u) =>
+        (u.fullName || "").toLowerCase().includes(q) ||
+        (u.email || "").toLowerCase().includes(q),
+    );
+  }
+
+  if (!items.length) {
+    container.innerHTML =
+      '<p style="color:var(--text-muted)">No users found</p>';
+    return;
+  }
+
+  const rows = items
+    .map((u) => {
+      const blocked = u.blocked ? "Blocked" : "Active";
+      const buttonLabel = u.blocked ? "Unblock" : "Block";
+      return `
+        <tr>
+          <td>${u.userId || ""}</td>
+          <td>${escapeHtml(u.fullName || "")}</td>
+          <td>${escapeHtml(u.email || "")}</td>
+          <td>${escapeHtml(u.role || "")}</td>
+          <td>${escapeHtml(blocked)}</td>
+          <td><button class="action-btn ${u.blocked ? "" : "danger"}" onclick="adminToggleUserBlock(${u.userId})">${buttonLabel}</button></td>
+        </tr>`;
+    })
+    .join("");
+
+  container.innerHTML = `
+    <table style="width:100%;margin-top:12px">
+      <thead>
+        <tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
 }
+
+window.adminToggleUserBlock = async function (id) {
+  try {
+    if (typeof showLoading === "function") showLoading("Updating user...");
+    const res = await fetch(
+      `${API_BASE_URL}/api/admin/users/${id}/toggle-block`,
+      {
+        method: "PUT",
+        headers: getAuthHeaders(),
+      },
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.message || "Failed to update user");
+    }
+    const idx = adminState.users.findIndex(
+      (u) => String(u.userId) === String(id),
+    );
+    if (idx >= 0) {
+      adminState.users[idx].blocked = !!data.blocked;
+    }
+    renderUsers();
+    showToast(data.blocked ? "User blocked" : "User unblocked", "success");
+  } catch (e) {
+    console.error(e);
+    showToast("Unable to update user", "error");
+  } finally {
+    if (typeof hideLoading === "function") hideLoading();
+  }
+};
 
 /* Reviews: backend does not provide a general GET /api/reviews endpoint */
 function renderReviews() {
@@ -644,6 +833,8 @@ window.adminDeleteReview = async function (id) {
 
 // Wire controls
 document.addEventListener("DOMContentLoaded", () => {
+  applyAdminTheme(getAdminThemePreference());
+
   // restaurant controls
   document
     .getElementById("adminRestaurantSearch")
@@ -676,6 +867,12 @@ document.addEventListener("DOMContentLoaded", () => {
       adminState.pageSize.foods = Number(e.target.value);
       adminState.page.foods = 1;
       renderFoods();
+    });
+  document
+    .getElementById("adminUsersSearch")
+    ?.addEventListener("input", (e) => {
+      adminState.search.users = e.target.value;
+      renderUsers();
     });
   // initial loads
   initAdmin();

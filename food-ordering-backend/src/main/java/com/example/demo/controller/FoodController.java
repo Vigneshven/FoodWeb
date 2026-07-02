@@ -20,8 +20,17 @@ import java.util.Map;
 @CrossOrigin("*")
 public class FoodController {
 
+        private static final java.util.logging.Logger logger = java.util.logging.Logger
+                        .getLogger(FoodController.class.getName());
+
         @Autowired
         FoodService foodService;
+
+        @GetMapping
+        public List<Food> getAllFoods() {
+                logger.info("[FoodController] getAllFoods called");
+                return foodService.getAllFoods();
+        }
 
         @GetMapping("/restaurant/{restaurantId}")
         public List<Food> getFoodsByRestaurant(
@@ -98,7 +107,7 @@ public class FoodController {
                         food.setIngredients(params.getOrDefault("ingredients", ""));
 
                         if (image != null && !image.isEmpty()) {
-                                Path uploadDir = Paths.get("uploads");
+                                Path uploadDir = Paths.get("src", "main", "resources", "uploads");
                                 if (!Files.exists(uploadDir))
                                         Files.createDirectories(uploadDir);
                                 String filename = System.currentTimeMillis() + "_" + image.getOriginalFilename();
@@ -138,7 +147,7 @@ public class FoodController {
                         food.setIngredients(params.getOrDefault("ingredients", ""));
 
                         if (image != null && !image.isEmpty()) {
-                                Path uploadDir = Paths.get("uploads");
+                                Path uploadDir = Paths.get("src", "main", "resources", "uploads");
                                 if (!Files.exists(uploadDir))
                                         Files.createDirectories(uploadDir);
                                 String filename = System.currentTimeMillis() + "_" + image.getOriginalFilename();

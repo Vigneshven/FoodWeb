@@ -6,61 +6,150 @@
     <link rel="stylesheet" href="css/style.css" />
   </head>
 
-  <body>
+  <body class="admin-dashboard-page">
     <div class="admin-layout">
-      <aside class="admin-sidebar">
-        <div class="admin-brand">🍔 SmartBite Admin</div>
+      <aside class="admin-sidebar" id="adminSidebar">
+        <div class="admin-brand">
+          <div class="admin-brand-mark">🍔</div>
+          <div>
+            <span class="admin-brand-title">SmartBite Admin</span>
+            <small class="admin-brand-subtitle">Operations Center</small>
+          </div>
+          <button
+            class="admin-sidebar-close"
+            onclick="toggleAdminSidebar()"
+            aria-label="Close sidebar"
+          >
+            ✕
+          </button>
+        </div>
         <nav class="admin-nav">
           <button
             onclick="location.href = 'admin-dashboard.html'"
             class="active"
           >
-            Dashboard
+            <span class="nav-icon">📊</span>
+            <span>Dashboard</span>
           </button>
           <button onclick="location.href = 'restaurants.html'">
-            Restaurants
+            <span class="nav-icon">🏪</span>
+            <span>Restaurants</span>
           </button>
-          <button onclick="location.href = 'foods.html'">Menu / Foods</button>
+          <button onclick="location.href = 'foods.html'">
+            <span class="nav-icon">🍽️</span>
+            <span>Menu / Foods</span>
+          </button>
           <button onclick="location.href = 'categories.html'">
-            Categories
+            <span class="nav-icon">🗂️</span>
+            <span>Categories</span>
           </button>
-          <button onclick="location.href = 'orders.html'">Orders</button>
-          <button onclick="location.href = 'users.html'">Users</button>
-          <button onclick="location.href = 'reviews.html'">Reviews</button>
+          <button onclick="location.href = 'orders.html'">
+            <span class="nav-icon">🛒</span>
+            <span>Orders</span>
+          </button>
+          <button onclick="location.href = 'users.html'">
+            <span class="nav-icon">👤</span>
+            <span>Users</span>
+          </button>
+          <button onclick="location.href = 'reviews.html'">
+            <span class="nav-icon">⭐</span>
+            <span>Reviews</span>
+          </button>
         </nav>
         <div class="admin-sidebar-footer">
-          <button onclick="logoutAdmin()">Logout</button>
+          <button class="btn btn-secondary" onclick="logout()">Logout</button>
         </div>
       </aside>
+      <div class="admin-sidebar-backdrop" onclick="toggleAdminSidebar()"></div>
 
       <main class="admin-main">
         <header class="admin-topbar">
-          <h1>Admin Dashboard</h1>
+          <div class="admin-topbar-left">
+            <button
+              class="admin-sidebar-toggle"
+              onclick="toggleAdminSidebar()"
+              aria-label="Open sidebar"
+            >
+              ☰
+            </button>
+            <div>
+              <p class="admin-topbar-kicker">Operations center</p>
+              <h1>Admin Dashboard</h1>
+            </div>
+          </div>
           <div class="admin-top-actions">
-            <input type="search" id="adminSearch" placeholder="Search..." />
+            <label class="admin-search">
+              <span>🔎</span>
+              <input type="search" id="adminSearch" placeholder="Search..." />
+            </label>
+            <button
+              class="admin-icon-btn admin-theme-toggle"
+              id="adminThemeToggle"
+              type="button"
+              aria-label="Toggle dark mode"
+              onclick="toggleAdminTheme()"
+            >
+              🌙
+            </button>
+            <button class="admin-icon-btn" aria-label="Notifications">
+              🔔
+            </button>
+            <div class="admin-profile-pill">
+              <div class="admin-profile-avatar">A</div>
+              <div>
+                <strong>Admin</strong>
+                <small>Operations</small>
+              </div>
+            </div>
+            <button
+              class="btn btn-secondary admin-logout-btn"
+              onclick="logout()"
+            >
+              Logout
+            </button>
           </div>
         </header>
 
         <section class="admin-cards-grid">
           <article class="stat-card">
-            <span class="stat-label">Total Users</span>
-            <strong id="totalUsers">0</strong>
+            <div class="stat-card-icon">👤</div>
+            <div class="stat-card-body">
+              <span class="stat-label">Total Users</span>
+              <strong id="totalUsers">0</strong>
+              <span class="stat-trend up">+12%</span>
+            </div>
           </article>
           <article class="stat-card">
-            <span class="stat-label">Total Foods</span>
-            <strong id="totalFoods">0</strong>
+            <div class="stat-card-icon">🍽️</div>
+            <div class="stat-card-body">
+              <span class="stat-label">Total Foods</span>
+              <strong id="totalFoods">0</strong>
+              <span class="stat-trend up">+8%</span>
+            </div>
           </article>
           <article class="stat-card">
-            <span class="stat-label">Restaurants</span>
-            <strong id="totalRestaurants">0</strong>
+            <div class="stat-card-icon">🏪</div>
+            <div class="stat-card-body">
+              <span class="stat-label">Restaurants</span>
+              <strong id="totalRestaurants">0</strong>
+              <span class="stat-trend neutral">Live</span>
+            </div>
           </article>
           <article class="stat-card">
-            <span class="stat-label">Orders</span>
-            <strong id="totalOrders">0</strong>
+            <div class="stat-card-icon">🛒</div>
+            <div class="stat-card-body">
+              <span class="stat-label">Orders</span>
+              <strong id="totalOrders">0</strong>
+              <span class="stat-trend up">+15%</span>
+            </div>
           </article>
-          <article class="stat-card">
-            <span class="stat-label">Revenue</span>
-            <strong id="totalRevenue">₹0</strong>
+          <article class="stat-card revenue-card">
+            <div class="stat-card-icon">💰</div>
+            <div class="stat-card-body">
+              <span class="stat-label">Revenue</span>
+              <strong id="totalRevenue">₹0</strong>
+              <span class="stat-trend up">+9%</span>
+            </div>
           </article>
         </section>
 
@@ -78,6 +167,9 @@
           <h2>Restaurants</h2>
 
           <div class="admin-table-controls">
+            <button onclick="openRestaurantModal()" class="btn btn-primary">
+              + Add Restaurant
+            </button>
             <input
               type="search"
               id="adminRestaurantSearch"
@@ -145,7 +237,7 @@
         <section class="admin-section">
           <h2>Foods</h2>
           <div class="admin-table-controls">
-            <button onclick="openAddFoodModal()" class="btn-primary">
+            <button onclick="openAddFoodModal()" class="btn btn-primary">
               + Add Food
             </button>
             <input
@@ -215,15 +307,26 @@
         <section class="admin-section">
           <h2>Users</h2>
           <p style="color: var(--text-muted)">
-            User management endpoints are not exposed by the backend. You can
-            add an endpoint at <code>/api/admin/users</code> to enable listing,
-            blocking, and editing users. Use the button below to attempt
-            fetching users if your backend provides it.
+            Manage registered users and quickly block or unblock accounts from
+            this panel.
           </p>
-          <div style="display: flex; gap: 8px; align-items: center">
-            <button id="tryFetchUsersBtn">Fetch Users</button>
-            <div id="adminUsersContainer"></div>
+          <div
+            style="
+              display: flex;
+              gap: 8px;
+              align-items: center;
+              flex-wrap: wrap;
+              margin-bottom: 8px;
+            "
+          >
+            <input
+              id="adminUsersSearch"
+              type="search"
+              placeholder="Search users"
+              style="min-width: 220px"
+            />
           </div>
+          <div id="adminUsersContainer"></div>
         </section>
       </main>
     </div>

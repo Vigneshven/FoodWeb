@@ -15,6 +15,9 @@ import java.util.List;
 @Configuration
 public class SecurityConfig {
 
+    private static final java.util.logging.Logger logger = java.util.logging.Logger
+            .getLogger(SecurityConfig.class.getName());
+
     @Autowired
     JwtFilter jwtFilter;
 
@@ -32,12 +35,13 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Public endpoints
                         .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers("/api/restaurants/**").permitAll()
-                        .requestMatchers("/api/foods/**").permitAll()
+                        .requestMatchers("/api/restaurants", "/api/restaurants/**").permitAll()
+                        .requestMatchers("/api/foods", "/api/foods/**").permitAll()
                         .requestMatchers("/api/reviews/**").permitAll()
                         .requestMatchers("/api/trending/**").permitAll()
                         .requestMatchers("/api/budget/**").permitAll()
                         .requestMatchers("/api/health/**").permitAll()
+                        .requestMatchers("/uploads/**").permitAll()
 
                         // Protected endpoints (require authentication)
                         .requestMatchers("/api/orders/**").authenticated()
@@ -54,6 +58,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated());
 
         http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+        logger.info("[SecurityConfig] SecurityFilterChain configured");
 
         return http.build();
     }

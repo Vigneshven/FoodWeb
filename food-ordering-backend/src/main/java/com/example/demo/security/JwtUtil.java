@@ -21,6 +21,7 @@ import java.util.Date;
 @Component
 public class JwtUtil {
 
+    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(JwtUtil.class.getName());
     private static final String DEFAULT_DEV_JWT_SECRET = "dev-jwt-secret-32-chars-long-123456";
 
     @Autowired
@@ -62,13 +63,15 @@ public class JwtUtil {
             String email,
             String role) {
 
-        return Jwts.builder()
+        String token = Jwts.builder()
                 .subject(email)
                 .claim("role", role)
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + 86400000))
                 .signWith(key)
                 .compact();
+        logger.info("[JwtUtil] Generated JWT for email=" + email + " role=" + role);
+        return token;
     }
 
     public String extractEmail(
@@ -83,13 +86,11 @@ public class JwtUtil {
             String token) {
 
         try {
-
             parseClaims(token);
-
+            logger.fine("[JwtUtil] JWT validated successfully");
             return true;
-
         } catch (Exception e) {
-
+            logger.warning("[JwtUtil] JWT validation failed: " + e.getMessage());
             return false;
         }
     }

@@ -63,6 +63,24 @@ public class FoodDAO {
                                 });
         }
 
+        public List<Food> getAllFoods() {
+                String sql = "SELECT * FROM FOODS";
+                return jdbcTemplate.query(sql, (rs, rowNum) -> {
+                        Food food = new Food();
+                        food.setFoodId(rs.getInt("FOOD_ID"));
+                        food.setRestaurantId(rs.getInt("RESTAURANT_ID"));
+                        food.setFoodName(rs.getString("FOOD_NAME"));
+                        food.setCategory(rs.getString("CATEGORY"));
+                        food.setPrice(rs.getDouble("PRICE"));
+                        food.setDescription(rs.getString("DESCRIPTION"));
+                        food.setCalories(rs.getInt("CALORIES"));
+                        food.setStock(rs.getInt("STOCK"));
+                        food.setImageUrl(rs.getString("IMAGE_URL"));
+                        food.setIngredients(rs.getString("INGREDIENTS"));
+                        return food;
+                });
+        }
+
         public List<Food> searchFoods(
                         String keyword) {
 

@@ -51,7 +51,7 @@ public class AuthController {
      * User login
      */
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(
+    public ResponseEntity<?> login(
             @RequestBody LoginRequest request) {
 
         if (request == null || request.getEmail() == null || request.getPassword() == null
@@ -63,14 +63,23 @@ public class AuthController {
         String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
         request.setEmail(email);
 
-        ResponseEntity<?> rateLimited = enforceRateLimit("/api/auth/login", email);
-        if (rateLimited != null) {
-            return (ResponseEntity<LoginResponse>) rateLimited;
-        }
-
         logger.info("[AuthController] Login attempt for: " + email);
 
+        User existingUser = userDAO.findByEmail(email);
+        if (existingUser != null && existingUser.isBlocked()) {
+            logger.warning("[AuthController] Login blocked for: " + email);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(new ErrorResponse("This account has been blocked. Please contact support.", 403));
+        }
+
         LoginResponse response = userService.login(request);
+
+        if (response == null) {
+            ResponseEntity<?> rateLimited = enforceRateLimit("/api/auth/login", email);
+            if (rateLimited != null) {
+                return (ResponseEntity<LoginResponse>) rateLimited;
+            }
+        }
 
         if (response == null) {
             logger.warning("[AuthController] Login failed for: " + email);

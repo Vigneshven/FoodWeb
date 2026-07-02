@@ -14,7 +14,7 @@ import java.util.logging.Logger;
 public class RateLimitService {
     private static final Logger logger = Logger.getLogger(RateLimitService.class.getName());
     private static final int WINDOW_MINUTES = 5;
-    private static final int MAX_REQUESTS = 10;
+    private static final int MAX_REQUESTS = 50;
 
     private final JdbcTemplate jdbcTemplate;
     private final Map<String, Integer> fallbackCache = new ConcurrentHashMap<>();

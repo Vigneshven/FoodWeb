@@ -100,11 +100,33 @@ async function login() {
         window.location.href = "dashboard.html";
       }, 500);
     } else {
-      const errorText = await response.text();
       let errorMsg = "Login failed. Please check your credentials.";
+      try {
+        const errorBody = await response.text();
+        if (errorBody) {
+          try {
+            const parsed = JSON.parse(errorBody);
+            if (parsed && parsed.message) {
+              errorMsg = parsed.message;
+            }
+          } catch {
+            errorMsg = errorBody;
+          }
+        }
+      } catch (e) {
+        console.warn("Could not parse login error response", e);
+      }
 
       if (response.status === 401) {
-        errorMsg = "Invalid email or password";
+        errorMsg =
+          errorMsg === "Login failed. Please check your credentials."
+            ? "Invalid email or password"
+            : errorMsg;
+      } else if (response.status === 403) {
+        errorMsg =
+          errorMsg === "Login failed. Please check your credentials."
+            ? "This account has been blocked. Please contact support."
+            : errorMsg;
       } else if (response.status === 404) {
         errorMsg = "User not found";
       } else if (response.status === 429) {

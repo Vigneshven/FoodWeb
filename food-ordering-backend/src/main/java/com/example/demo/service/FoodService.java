@@ -20,6 +20,10 @@ public class FoodService {
                         restaurantId);
     }
 
+    public List<Food> getAllFoods() {
+        return foodDAO.getAllFoods();
+    }
+
     public List<Food> searchFoods(
             String keyword) {
 

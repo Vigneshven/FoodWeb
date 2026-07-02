@@ -8,16 +8,21 @@
   <body>
     <div class="navbar">
       <div class="nav-left">
-        <h2>🍔 SmartBite</h2>
+        <a href="index.html" style="text-decoration: none; color: inherit">
+          <h2>🍔 SmartBite</h2>
+        </a>
       </div>
 
       <div class="nav-center">
         <a href="index.html">Home</a>
+        <a href="about.html">About</a>
         <a href="restaurants.html">Restaurants</a>
-        <a href="foods.html">Menu</a>
+        <a href="menu.html">Menu</a>
+        <a href="#categories">Categories</a>
+        <a href="#how-it-works">Services</a>
+        <a href="#gallery">Gallery</a>
         <a href="#offers">Offers</a>
-        <a href="#how-it-works">How It Works</a>
-        <a href="#footer">Contact</a>
+        <a href="contact.html">Contact</a>
       </div>
 
       <button class="menu-toggle" onclick="toggleMenu()">☰</button>
@@ -33,7 +38,7 @@
     </div>
 
     <main>
-      <section class="homepage-hero">
+      <section class="homepage-hero" id="about">
         <div class="hero-copy">
           <p class="eyebrow">Good food, great moments</p>
           <h1>
@@ -137,7 +142,7 @@
         </div>
       </section>
 
-      <section class="section-title centered">
+      <section class="section-title centered" id="categories">
         <h2>Explore By Categories</h2>
       </section>
 
@@ -171,7 +176,7 @@
       <div class="category-actions">
         <button
           class="btn btn-secondary"
-          onclick="window.location.href = 'restaurants.html'"
+          onclick="window.location.href = 'foods.html'"
         >
           View All Categories
         </button>
@@ -187,7 +192,7 @@
           </p>
           <button
             class="btn btn-primary"
-            onclick="location.href = 'register.html'"
+            onclick="location.href = 'foods.html'"
           >
             Order Now
           </button>
@@ -197,16 +202,16 @@
         </div>
       </section>
 
-      <section class="section-title centered">
+      <section class="section-title centered" id="gallery">
         <h2>Popular Restaurants</h2>
       </section>
 
       <div class="restaurant-grid">
         <article class="restaurant-card-alt" onclick="viewRestaurant(1)">
-          <img src="images/restaurant1.jpg" alt="McDonald's" />
+          <img src="images/restaurant1.jpg" alt="A2B" />
           <div class="restaurant-info">
-            <h3 class="restaurant-name">McDonald's</h3>
-            <p>Burger, Fast Food</p>
+            <h3 class="restaurant-name">A2B</h3>
+            <p>South Indian</p>
             <div class="restaurant-meta">
               <span>4.5 ⭐</span>
               <span>30-40 min</span>
@@ -215,10 +220,10 @@
           </div>
         </article>
         <article class="restaurant-card-alt" onclick="viewRestaurant(2)">
-          <img src="images/restaurant2.jpg" alt="Domino's Pizza" />
+          <img src="images/restaurant2.jpg" alt="SS Hyderabad Biryani" />
           <div class="restaurant-info">
-            <h3 class="restaurant-name">Domino's Pizza</h3>
-            <p>Pizza, Italian</p>
+            <h3 class="restaurant-name">SS Hyderabad Biryani</h3>
+            <p>Biryani, South Indian</p>
             <div class="restaurant-meta">
               <span>4.3 ⭐</span>
               <span>25-35 min</span>
@@ -227,10 +232,10 @@
           </div>
         </article>
         <article class="restaurant-card-alt" onclick="viewRestaurant(3)">
-          <img src="images/restaurant3.jpg" alt="KFC" />
+          <img src="images/restaurant3.jpg" alt="Dominos" />
           <div class="restaurant-info">
-            <h3 class="restaurant-name">KFC</h3>
-            <p>Chicken, Fast Food</p>
+            <h3 class="restaurant-name">Dominos</h3>
+            <p>Pizza, Italian</p>
             <div class="restaurant-meta">
               <span>4.2 ⭐</span>
               <span>30-40 min</span>
@@ -239,10 +244,10 @@
           </div>
         </article>
         <article class="restaurant-card-alt" onclick="viewRestaurant(4)">
-          <img src="images/restaurant4.jpg" alt="Behrouz Biryani" />
+          <img src="images/restaurant4.jpg" alt="KFC" />
           <div class="restaurant-info">
-            <h3 class="restaurant-name">Behrouz Biryani</h3>
-            <p>Biryani, Mughlai</p>
+            <h3 class="restaurant-name">KFC</h3>
+            <p>Chicken, Fast Food</p>
             <div class="restaurant-meta">
               <span>4.6 ⭐</span>
               <span>35-45 min</span>
@@ -308,12 +313,21 @@
       <div class="footer-content">
         <h3>SmartBite</h3>
         <p>Good Food, Great Moments!</p>
-        <div class="footer-links">
+        <div class="footer-links" id="faq">
           <a href="index.html">Home</a>
+          <a href="about.html">About</a>
           <a href="restaurants.html">Restaurants</a>
-          <a href="foods.html">Menu</a>
+          <a href="menu.html">Menu</a>
+          <a href="dashboard.html">Dashboard</a>
+          <a href="cart.html">Cart</a>
+          <a href="orders.html">Orders</a>
+          <a href="profile.html">Profile</a>
+          <a href="admin-dashboard.html">Admin Dashboard</a>
           <a href="login.html">Login</a>
           <a href="register.html">Sign Up</a>
+          <a href="contact.html">Contact</a>
+          <a href="privacy-policy.html">Privacy Policy</a>
+          <a href="terms-and-conditions.html">Terms &amp; Conditions</a>
         </div>
         <p class="copyright">© 2026 SmartBite. All rights reserved.</p>
       </div>
